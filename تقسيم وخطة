@@ -1,0 +1,74 @@
+1. Phase 1 – Environment Setup
+   تجهيز البيئة
+   - التأكد من Python.
+   - تجهيز VS Code.
+   - تثبيت Jupyter Extension.
+   - تثبيت المكتبات.
+   - إنشاء GitHub Repository.
+   - إنشاء مجلد المشروع.
+   النتيجة: بيئة جاهزة للعمل.
+2. Phase 2 – Dataset Collection
+   جمع الصور
+   - جمع 30 صورة على الأقل.
+   - توفير صور Clean وصور Real Degraded.
+   - إنشاء صور فيها Gaussian Noise وSalt & Pepper وBlur وUneven Illumination.
+   - تقسيم الصور إلى Development وTesting.
+   - تجهيز Script لتوليد التشويش.
+   النتيجة: Dataset جاهز للتجارب.
+3. Phase 3 – Image Analysis
+   تحليل الصور
+   - قراءة الصور.
+   - عرض RGB وGrayscale.
+   - حساب Intensity Range.
+   - رسم Histogram.
+   - دراسة Pixel Neighborhoods.
+   - دراسة 4-Adjacency و8-Adjacency.
+   النتيجة: فهم خصائص الصور قبل المعالجة.
+4. Phase 4 – Intensity & Histogram Processing
+   - Gamma Correction.
+   - Contrast Stretching.
+   - Histogram Equalization.
+   - تنفيذ Histogram Equalization من الصفر باستخدام NumPy.
+   - مقارنة النتيجة مع OpenCV.
+   النتيجة: تحسين الإضاءة والتباين.
+5. Phase 5 – Spatial Domain Filtering
+   - Mean Filter.
+   - Median Filter.
+   - Gaussian Filter.
+   - Laplacian.
+   - تنفيذ Convolution من الصفر باستخدام NumPy.
+   - Boundary Handling.
+   - مقارنة مع OpenCV.
+   النتيجة: تقليل التشويش وتحليل التفاصيل والحواف.
+6. Phase 6 – Frequency Domain Filtering
+   - Fourier Transform.
+   - Low-Pass Filter.
+   - High-Pass Filter.
+   - Magnitude Spectrum.
+   - تغيير Cutoff Frequency.
+   - دراسة Ringing وLoss of Details.
+   النتيجة: معالجة الصور في Frequency Domain.
+7. Phase 7 – Experiments & Evaluation
+   - مقارنة الخوارزميات.
+   - تغيير Parameters.
+   - مقارنة Spatial وFrequency.
+   - تجربة ثلاثة Processing Orders على الأقل.
+   - حساب MSE وPSNR وSSIM.
+   - قياس Processing Time.
+   - تحليل حالات الفشل.
+   النتيجة: نتائج علمية تبرر اختياراتكم.
+8. Phase 8 – Final Application
+   - بناء واجهة باستخدام Gradio.
+   - رفع صورة جديدة.
+   - اختيار خوارزمية.
+   - تعديل Parameters.
+   - عرض Before / After.
+   - حفظ النتائج.
+   النتيجة: تطبيق قابل للاستخدام.
+9. Phase 9 – Report & Defense
+   - كتابة التقرير 6–10 صفحات.
+   - توثيق النتائج والرسومات.
+   - ترتيب GitHub.
+   - توضيح مساهمة كل طالبة.
+   - التحضير للمناقشة الفردية.
+   النتيجة: تسليم المشروع كاملاً.
