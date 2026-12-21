@@ -1,0 +1,6 @@
+# Python 3.12, for the application, Part B experiments and tests
+numpy==2.5.5
+opencv-python-headless==4.14.0.94
+scikit-image==0.26.0
+matplotlib==3.11.2
+gradio==6.34.0
