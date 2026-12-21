@@ -24,7 +24,9 @@ REAL = "Already degraded"
 MIXED = "Mixed noise + uneven light"
 PIPELINE = "Mixed pipeline"
 PROBLEMS = [REAL, "Gaussian noise", "Salt and pepper", "Gaussian blur", "Uneven light", MIXED]
-METHODS = ["Median", "Mean (NumPy)", "Gaussian", "Laplacian", "Wiener", "Gamma", PIPELINE]
+SPATIAL = ["Median", "Mean (NumPy)", "Gaussian"]
+METHODS = [*SPATIAL, "Laplacian", "Wiener", "Gamma", PIPELINE]
+RANDOM_MODELS = ("Gaussian noise", "Salt and pepper", MIXED)
 
 
 def export_run(images, settings, rows):
@@ -58,7 +60,12 @@ def process_restoration(image, reference, problem, method, size, sigma, amount,
         if reference.shape != original.shape:
             raise gr.Error("The clean reference must match the input dimensions.")
 
-    size, seed = int(size), int(seed)
+    if problem in RANDOM_MODELS and (seed is None or seed < 0 or int(seed) != seed):
+        raise gr.Error("Enter a nonnegative integer seed.")
+    if method in SPATIAL and (size is None or int(size) != size):
+        raise gr.Error("Enter an odd kernel width.")
+    size = int(size) if method in SPATIAL else None
+    seed = int(seed) if problem in RANDOM_MODELS else None
     models = {
         REAL: lambda: original,
         "Gaussian noise": lambda: deg.gaussian_noise(original, noise, seed),
@@ -67,6 +74,12 @@ def process_restoration(image, reference, problem, method, size, sigma, amount,
         "Uneven light": lambda: deg.uneven_illumination(original, strength),
         MIXED: lambda: deg.mixed_degradation(original, seed),
     }
+    if problem not in models:
+        raise gr.Error("Select an input condition.")
+    try:
+        degraded = models[problem]()
+    except ValueError as error:
+        raise gr.Error(str(error)) from error
     methods = {
         "Median": lambda: restore.median_filter(degraded, size),
         "Mean (NumPy)": lambda: restore.mean_filter(degraded, size),
@@ -77,7 +90,6 @@ def process_restoration(image, reference, problem, method, size, sigma, amount,
         PIPELINE: lambda: run_pipeline(degraded, FROZEN_ORDER),
     }
     try:
-        degraded = models[problem]()
         start = perf_counter()
         result = methods[method]()
         elapsed = 1000 * (perf_counter() - start)
@@ -105,9 +117,11 @@ def process_restoration(image, reference, problem, method, size, sigma, amount,
                 scores = evaluate_image(reference, images[stage])
             rows.append([stage, scores["MSE"], scores["PSNR"], scores["SSIM"]])
             report += f"| {stage} | {scores['MSE']:.2f} | {scores['PSNR']:.2f} | {scores['SSIM']:.4f} |\n"
-    settings = dict(problem=problem, method=method, kernel_size=size, filter_sigma=sigma,
-                    laplacian_amount=amount, noise_sigma=noise, density=density, blur_sigma=blur,
-                    shading=strength, seed=seed, wiener_balance=balance, gamma=gamma, runtime_ms=elapsed)
+    settings = dict(problem=problem, method=method, runtime_ms=elapsed)
+    parameters = [size, sigma, amount, noise, density, blur, strength, seed, balance, gamma]
+    for (key, active), value in zip(controls(problem, method).items(), parameters, strict=True):
+        if active:
+            settings[key] = value
     if method == PIPELINE:
         settings["pipeline"] = dict(order=FROZEN_ORDER, gamma=0.75, size=3, sigma=0.8)
     if problem == MIXED:
@@ -115,14 +129,24 @@ def process_restoration(image, reference, problem, method, size, sigma, amount,
     return degraded, result, report, export_run(images, settings, rows)
 
 
+def controls(problem, method):
+    """Keep exported parameters consistent with the visible controls."""
+    return {
+        "kernel_size": method in SPATIAL,
+        "filter_sigma": method == "Gaussian",
+        "laplacian_amount": method == "Laplacian",
+        "noise_sigma": problem == "Gaussian noise",
+        "density": problem == "Salt and pepper",
+        "blur_sigma": problem == "Gaussian blur" or method == "Wiener",
+        "shading": problem == "Uneven light",
+        "seed": problem in RANDOM_MODELS,
+        "wiener_balance": method == "Wiener",
+        "gamma": method == "Gamma",
+    }
+
+
 def visibility(problem, method):
-    flags = [
-        problem == REAL, method in METHODS[:3], method == "Gaussian", method == "Laplacian",
-        problem == "Gaussian noise", problem == "Salt and pepper",
-        problem == "Gaussian blur" or method == "Wiener", problem == "Uneven light",
-        problem in ("Gaussian noise", "Salt and pepper", MIXED),
-        method == "Wiener", method == "Gamma", method == PIPELINE,
-    ]
+    flags = [problem == REAL, *controls(problem, method).values(), method == PIPELINE]
     return [gr.update(visible=flag) for flag in flags]
 
 
