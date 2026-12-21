@@ -1,0 +1,38 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<title>تحسين الصور وترميمها</title>
+<style>
+@page{size:1280px 720px;margin:0}
+body{margin:0;font:25px/1.6 "Noto Sans Arabic",sans-serif;color:#16364c}
+section{box-sizing:border-box;padding:28px 60px;width:1280px;height:720px;break-after:page;border-top:10px solid #148377}
+h1{font-size:42px;margin:0 0 6px}p{margin:6px 0 16px}
+img{display:block;width:1160px;height:374px;object-fit:contain}
+div{display:flex;justify-content:space-around;color:#11756c;font-weight:bold;margin:4px 0 15px}
+span{width:33%;text-align:center}small{display:block;color:#4a6070;font-size:21px}
+</style>
+<section><h1>تحسين الصور وترميمها</h1>
+<p>كيف نخفف الضوضاء من دون أن نفقد التفاصيل؟ اختبرنا مرشحات تقليدية مع إضاءة غير متساوية.</p>
+<img src="../outputs/Part_B_Results/panel_mixed.png">
+<div><span>بعد الترميم</span><span>بعد إضافة التشويش</span><span>الصورة المرجعية</span></div>
+<small>استخدمنا 16 صورة للتطوير و10 للاختبار النهائي و4 صور للتقييم البصري دون مرجع.</small></section>
+<section><h1>اختيار غاما يعتمد على سبب ضعف الصورة</h1>
+<p>رفعت غاما 0.6 متوسط التشابه عند الإضاءة غير المتساوية من 0.884 إلى 0.919.</p>
+<img src="../outputs/Part_B_Results/panel_contrast.png">
+<div><span>غاما 0.6</span><span>تمديد التباين</span><span>تباين منخفض</span></div>
+<small>عندما خفّضنا التباين وحده، زاد السطوع أكثر من اللازم وهبط التشابه مع غاما نفسها من 0.749 إلى 0.650.</small></section>
+<section><h1>الوسيط يزيل النقاط المتطرفة</h1>
+<p>في نافذة من تسعة بكسلات، غيّرت الضوضاء قيمة المركز من 200 إلى صفر. أعاد الوسيط القيمة الأصلية.</p>
+<img src="../outputs/Part_B_Results/panel_impulses.png">
+<div><span>الوسيط أعطى 200</span><span>المتوسط أعطى 178</span><span>ضوضاء الملح والفلفل</span></div>
+<small>رفع الوسيط بعرض 3 متوسط التشابه إلى 0.942. عند زيادة العرض إلى 7 تراجع إلى 0.825 بسبب فقدان تفاصيل دقيقة.</small></section>
+<section><h1>كيف يؤثر نصف قطر القطع؟</h1>
+<p>نقلنا التردد الصفري إلى المركز، ثم اخترنا ما نمرّره داخل دائرة القطع أو خارجها.</p>
+<img src="../outputs/Part_B_Results/panel_frequency.png">
+<div><span>تمرير مرتفع عند 60</span><span>تمرير منخفض عند 60</span><span>تمرير منخفض عند 10</span></div>
+<small>مع التمرير المنخفض، تحافظ الدائرة الأوسع على تفاصيل أكثر. تظهر حول بعض الحواف تموّجات بسبب القطع الحاد.</small></section>
+<section><h1>ترتيب المعالجة يغيّر النتيجة</h1>
+<p>قارنا ثلاثة ترتيبات، ثم ثبّتنا غاما 0.75 يليها الوسيط بعرض 3 ثم الغاوسي بعرض 3 وانحراف 0.8.</p>
+<img style="height:250px" src="../outputs/Part_B_Results/panel_text.png">
+<div><span>خفّت الضوضاء ولانت الحروف</span><span>التشويش المختلط</span><span>النص الأصلي</span></div>
+<p>على الصور العشر المحجوزة ارتفع متوسط التشابه من 0.304 إلى 0.696، وارتفعت نسبة الإشارة إلى الضوضاء من 14.01 إلى 19.23 ديسيبل. استغرقت المعالجة 1.50 مللي ثانية للصورة في المتوسط.</p>
+<small>في المناقشة نجرّب صورة جديدة ونقارن عرضَي النافذة 3 و7 مع تثبيت البذرة. استُخدم Codex للمساعدة في البرمجة والتجارب والتوثيق.</small></section>
+</html>

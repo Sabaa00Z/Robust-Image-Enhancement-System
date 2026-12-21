@@ -51,8 +51,12 @@ enhance and restore degraded images using Python and NumPy.
 - gui/
 - outputs/
 
-## Project Status
-In Progress
+## Team deliverables
+
+- [التقرير العربي الموحّد](docs/report.pdf) · [عرض المناقشة](docs/defense.pdf)
+- [Enhancement experiment](outputs/Part_B_Results/enhancement_summary.csv) compares gamma, contrast stretching, manual histogram equalization and OpenCV on 16 development images under two conditions. Low contrast is simulated by rounding 128 + 0.4 × (intensity − 128).
+- Use the **Analysis** tab to inspect the intensity range, histogram, FFT spectrum, low/high-pass outputs and N4/N8 neighbors. Test a corner and then an interior point. The original enhancement tab uses the arithmetic mean of RGB, while the analysis and restoration tabs use OpenCV luminance. Upload grayscale PNGs for identical input across tabs.
+- The team report and defense slides have editable HTML sources in `docs/`. Open them with the project directory intact. Print using CSS page sizes, no print headers, and background graphics enabled. The report records the measured run. Recheck times when rerunning.
 
 ## Run the combined application
 
@@ -93,10 +97,12 @@ downloads or notebook execution are required after installing dependencies.
 ```bash
 python -m unittest discover -s tests -v
 python -m experiments.generate_pairs dev
+python -m experiments.enhancement
 python -m experiments.compare dev
 python -m experiments.generate_pairs test
 python -m experiments.compare test
 python -m experiments.figures
+python -m experiments.presentation
 ```
 
 - [Source manifest and seeds](dataset/part_b.csv) cover 16 development, 10 held-out

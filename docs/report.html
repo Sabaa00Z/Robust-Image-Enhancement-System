@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<title>نظام تحسين الصور وترميمها</title>
+<style>
+@page {size:A4; margin:0}
+*{box-sizing:border-box}
+body{margin:0;color:#152f45;background:#e2ebed;font:15px/1.78 "Noto Sans Arabic",Tahoma,sans-serif;-webkit-print-color-adjust:exact}
+section{position:relative;width:210mm;height:296.8mm;margin:auto;padding:14mm 16mm 18mm;break-after:page;background:white}
+section:last-child{break-after:auto}
+header,footer{display:flex;justify-content:space-between;color:#117569;font-size:13px;font-weight:600;align-items:center}
+header{border-top:4px solid #117569;padding-top:8px}
+footer{position:absolute;bottom:10mm;right:16mm;left:16mm;border-top:1px solid #b8d4d0;padding-top:7px;color:#456478}
+h1{font-size:29px;line-height:1.45;margin:19px 0 12px}
+h2{font-size:18px;color:#116b62;margin:17px 0 5px}
+p{margin:6px 0 10px}
+bdi,code,pre,.num{direction:ltr;unicode-bidi:isolate;font-family:Arial,sans-serif;font-variant-numeric:tabular-nums}
+code,pre{font:13px/1.6 monospace}
+pre,aside{background:#eaf5f1;border-right:4px solid #178577;padding:10px 14px;margin:14px 0}
+table{border-collapse:collapse;width:100%;text-align:center;font-size:14px;margin:10px 0}
+th{background:#1a4059;color:#fff;font-weight:600}
+th,td{padding:5px 7px;border-bottom:1px solid #d8e4e7}
+td:first-child,th:first-child{text-align:right}
+tr:nth-child(odd) td{background:#f1f6f8}
+figure{display:flex;gap:10px;margin:12px 0;align-items:flex-start}
+figure div{flex:1;text-align:center;font-size:13px;color:#36566a}
+img{display:block;width:100%;margin:3px 0;object-fit:contain}
+small,.small{display:block;color:#405c6e;font-size:13px;line-height:1.7}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.real{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:9px;align-items:center;margin-top:6px;font-size:14px}
+.real img{height:121px;background:#eff4f4}
+section:nth-of-type(2) td{padding:3px 7px}</style>
+<section>
+<header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>01 / 09</bdi></header>
+<h1>نظام تحسين الصور وترميمها</h1>
+<p>كيف نقلّل التشويش ونحافظ على الحواف؟ اختبرنا ذلك على صور رمادية تتفاوت فيها الإضاءة والتفاصيل. الصورة الأصلية هي المرجع الذي نقيس مقدار الاقتراب منه بعد إضافة تشويش معلوم.</p>
+<figure>
+<div><img src="../outputs/Part_B_Results/examples/astronaut/mixed/clean.png">المرجع</div>
+<div><img src="../outputs/Part_B_Results/examples/astronaut/mixed/input.png">إضاءة متدرجة ونوعان من الضوضاء</div>
+<div><img src="../outputs/Part_B_Results/examples/astronaut/mixed/gamma-median-gaussian/3_gaussian.png">بعد الترميم</div>
+</figure>
+<aside>في الاختبار على عشر صور، ارتفع متوسط التشابه البنيوي <bdi>SSIM</bdi> من <bdi>0.304</bdi> إلى <bdi>0.696</bdi>. بقيت بعض التفاصيل ضبابية وبقي الطرف الأيسر داكنًا، كما يظهر في صورة رائدة الفضاء.</aside>
+<h2>تقسيم الصور قبل التجربة</h2>
+<p>استخدمنا 16 صورة للتطوير واختيار ترتيب المعالجة، واحتفظنا بعشر صور مختلفة للاختبار. استخدمنا أربع صور إضافية للفحص البصري فقط. ثبّتْنا أبعاد كل مرجع قبل إفساده، مع الحفاظ على نسبة العرض إلى الارتفاع وبحد أقصى 384 بكسل للضلع الأطول.</p>
+<table>
+<tr><th>المشكلة</th><th>كيف أُنشئت؟</th><th>ماذا نتوقع؟</th></tr>
+<tr><td>ضوضاء غاوسية</td><td>متوسط صفر وانحراف معياري 20</td><td>حبوب موزعة على الصورة</td></tr>
+<tr><td>ملح وفلفل</td><td>احتمال 2.5٪ لكل من الأسود والأبيض</td><td>نقاط شديدة السطوع أو السواد</td></tr>
+<tr><td>ضبابية غاوسية</td><td>انحراف معياري 1.5 بكسل</td><td>فقدان التفاصيل الدقيقة</td></tr>
+<tr><td>إضاءة غير متساوية</td><td>ضرب الشدة بعامل يتدرج من 0.4 إلى 1</td><td>يسار أغمق من اليمين</td></tr>
+</table>
+<p class="small">يحدّد ملف <code>dataset/part_b.csv</code> مصدر كل صورة ومجموعتها وبذرة التوليد. تشمل المجموعة صور المشروع وعيّنات من <bdi>scikit-image</bdi> و<bdi>Matplotlib</bdi>. يُقصد بالمرجع الصورة قبل إضافة التلف الاصطناعي، وقد تحتوي أصلًا على عيوب.</p>
+<footer><span>تصميم التجربة</span><bdi>Image Restoration</bdi></footer>
+</section>
+
+<section><header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>02 / 09</bdi></header><h1>متى يضرّ تحسين التباين بالصورة؟</h1><p>أنشأنا تباينًا ضعيفًا بتقريب قيم الشدة باتجاه 128 وفق العلاقة <bdi>128 + 0.4 × (I − 128)</bdi>. وفي تجربة مستقلة خفّضنا الإضاءة من جهة واحدة. تعرض الخانات متوسطَي <bdi>PSNR</bdi> و<bdi>SSIM</bdi> على صور التطوير بالترتيب.</p><table><tr><th>الطريقة</th><th>تباين منخفض</th><th>إضاءة غير متساوية</th></tr><tr><td>قبل التحسين</td><td class="num">17.34 / 0.749</td><td class="num">16.36 / 0.884</td></tr><tr><td>غاما 0.6</td><td class="num">12.16 / 0.650</td><td class="num">19.55 / 0.919</td></tr><tr><td>غاما 0.9</td><td class="num">16.22 / 0.732</td><td class="num">17.86 / 0.918</td></tr><tr><td>غاما 1.4</td><td class="num">17.06 / 0.776</td><td class="num">12.42 / 0.667</td></tr><tr><td>تمديد التباين</td><td class="num">17.49 / 0.702</td><td class="num">13.23 / 0.753</td></tr><tr><td>تسوية يدوية</td><td class="num">14.24 / 0.679</td><td class="num">12.46 / 0.768</td></tr><tr><td>تسوية OpenCV</td><td class="num">14.20 / 0.679</td><td class="num">12.44 / 0.769</td></tr></table><figure><div><img src="../outputs/Part_B_Results/enhancement/contrast/input.png">تباين منخفض</div><div><img src="../outputs/Part_B_Results/enhancement/contrast/stretch.png">تمديد التباين</div><div><img src="../outputs/Part_B_Results/enhancement/contrast/equalize.png">تسوية المدرج</div><div><img src="../outputs/Part_B_Results/enhancement/contrast/gamma_0.6.png">غاما 0.6</div></figure>
+<h2>تفسير النتائج</h2>
+<p>تطبّق غاما التحويل <bdi>255 × (I/255)<sup>γ</sup></bdi>. عندما تكون أقل من واحد تفتح الظلال. في الإضاءة غير المتساوية رفعت غاما 0.6 متوسط التشابه من 0.884 إلى 0.919. عند ضعف التباين وحده أضاءت الصورة أكثر من اللازم وهبط التشابه من 0.749 إلى 0.650.</p>
+<p>يمدّد فلتر التباين المجال بين المئينين 5 و95 إلى 0 و255. قصّ القيم خارج هذا المجال يفسر ضياع تفاصيل في الطرفين. نحسب المقاييس لكل صورة قبل أخذ المتوسط، لذلك لا يلزم أن يتفق ترتيب متوسط الخطأ مع ترتيب متوسط الديسيبل.</p>
+<aside>في التسوية اليدوية نعدّ البكسلات في 256 خانة ونحسب المجموع التراكمي. نطرح أول مجموع موجب ونقسم على عدد البكسلات ناقص هذا المجموع ثم نضرب في 255. للصورة الثابتة نعيد الأصل لتفادي القسمة على صفر.</aside><footer><span>المشروع الفصلي</span><bdi>enhancement_summary.csv</bdi></footer></section><section>
+<header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>03 / 09</bdi></header>
+<h1>لماذا ينجح الوسيط مع الملح والفلفل؟</h1>
+<p>في صورة الكاميرا تغيّرت قيمة البكسل عند الصف 12 والعمود 19 من 200 إلى صفر. يبدأ العد من الصفر. هذه قيم النافذة المحيطة به بعد إضافة الضوضاء.</p>
+<div class="two">
+<div><pre style="font-size:20px;text-align:center">200    199    200
+200      0    201
+200    201    201</pre></div>
+<div><p><strong>المتوسط</strong> يجمع القيم التسع ويقسمها على 9. الناتج <bdi>1602 ÷ 9 = 178</bdi>.</p>
+<p><strong>الوسيط</strong> يرتّب القيم ويأخذ الخامسة، وهي 200. استعاد هنا قيمة البكسل الأصلية.</p></div></div>
+<p>الجيران الأربعة المباشرون قيمهم 199 و200 و201 و201. بإضافة الزوايا نحصل على ثمانية جيران. تستخدم نافذة <bdi>3 × 3</bdi> الجيران الثمانية والمركز. اتسع مدى الشدة في الصورة الكاملة من <bdi>2–255</bdi> إلى <bdi>0–255</bdi> بعد إضافة الضوضاء.</p>
+<figure>
+<div><img src="../outputs/Part_B_Results/examples/camera/impulse/input.png">ملح وفلفل</div>
+<div><img src="../outputs/Part_B_Results/examples/camera/impulse/mean_3.png">المتوسط 3 × 3</div>
+<div><img src="../outputs/Part_B_Results/examples/camera/impulse/median_3.png">الوسيط 3 × 3</div>
+</figure>
+<h2>كيف نُفّذ الالتفاف يدويًا؟</h2>
+<p>تقلب دالة <code>convolve2d</code> مصفوفة الأوزان أفقيًا وعموديًا. تضرب كل وزن في الجزء المقابل من الصورة وتجمع النتائج بأعداد عشرية. في فلتر المتوسط كل وزن يساوي مقلوب عدد عناصر النافذة. نقرّب ونحصر الناتج بين 0 و255 في النهاية.</p>
+<p>عند الحافة نعكس القيم دون تكرار البكسل الطرفي. مثلًا يصبح الصف <bdi>[a, b, c]</bdi> بعد الإحاطة ببكسل واحد <bdi>[b, a, b, c, b]</bdi>. يقابل ذلك <code>BORDER_REFLECT_101</code> في <bdi>OpenCV</bdi>.</p>
+<aside>في 96 مقارنة للمتوسط مع <code>cv2.blur</code> كان أقصى فرق صفرًا. شملت المقارنة 16 صورة ونوعين من الضوضاء وثلاثة أحجام. في فحص تسوية المدرج من الجزء A كان أقصى فرق درجة واحدة، بما يتوافق مع اختلاف التقريب.</aside>
+<footer><span>التنفيذ والحدود</span><bdi>algorithms/restoration.py</bdi></footer>
+</section>
+
+<section>
+<header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>04 / 09</bdi></header>
+<h1>اختيار الفلتر وحجم النافذة</h1>
+<p>تعرض الخانات متوسط <bdi>PSNR</bdi> بالديسيبل ثم <bdi>SSIM</bdi> عبر 16 صورة تطوير. كل مقارنة تستخدم الصور المشوّشة نفسها. ثبّتنا انحراف الفلتر الغاوسي عند 1، وغيرنا عرض النافذة فقط.</p>
+<table>
+<tr><th>الفلتر</th><th>العرض</th><th>ضوضاء غاوسية</th><th>ملح وفلفل</th></tr>
+<tr><td>قبل الترميم</td><td>—</td><td class="num">22.56 / 0.355</td><td class="num">17.95 / 0.348</td></tr>
+<tr><td>المتوسط</td><td>3</td><td class="num">28.27 / 0.673</td><td class="num">25.53 / 0.554</td></tr>
+<tr><td>المتوسط</td><td>5</td><td class="num">27.49 / 0.717</td><td class="num">26.09 / 0.636</td></tr>
+<tr><td>المتوسط</td><td>7</td><td class="num">26.47 / 0.692</td><td class="num">25.55 / 0.650</td></tr>
+<tr><td>الوسيط</td><td>3</td><td class="num">28.10 / 0.630</td><td class="num"><strong>35.32 / 0.942</strong></td></tr>
+<tr><td>الوسيط</td><td>5</td><td class="num">28.70 / 0.727</td><td class="num">32.41 / 0.880</td></tr>
+<tr><td>الوسيط</td><td>7</td><td class="num">27.99 / 0.735</td><td class="num">30.13 / 0.825</td></tr>
+<tr><td>غاوسي</td><td>3</td><td class="num">28.57 / 0.670</td><td class="num">25.48 / 0.552</td></tr>
+<tr><td>غاوسي</td><td>5</td><td class="num"><strong>28.77 / 0.715</strong></td><td class="num">26.27 / 0.603</td></tr>
+<tr><td>غاوسي</td><td>7</td><td class="num">28.76 / 0.718</td><td class="num">26.32 / 0.608</td></tr>
+</table>
+<h2>هل النافذة الأكبر أفضل؟</h2>
+<p>مع الملح والفلفل، حقق الوسيط بعرض 3 أفضل نتيجة. زيادة العرض إلى 7 رفعت متوسط الخطأ المطلق في مقدار تدرّج الحواف من 12.48 إلى 26.52. التنعيم الزائد يزيل بعض الخطوط الرفيعة مع الضوضاء. حسبنا التدرج بمؤثر سوبل وقارنّاه بالمرجع.</p>
+<p>مع الضوضاء الغاوسية حقق الفلتر الغاوسي بعرض 5 أعلى متوسط <bdi>PSNR</bdi> بين الفلاتر المكانية، بينما حقق الوسيط بعرض 7 أعلى <bdi>SSIM</bdi>. لذلك يعتمد الاختيار على ما نريد الحفاظ عليه.</p>
+<h2>عندما تكون المشكلة ضبابية</h2>
+<p>يعزّز لابلاسيان الحواف بطرح المشتقة الثانية من الصورة. يحاول فلتر وينر عكس أثر غشاوة معلومة مع ضبط تضخيم الضوضاء. مع غشاوة غاوسية معلومة ومن دون ضجيج إضافي ارتفع <bdi>SSIM</bdi> من 0.868 إلى 0.907 بلابلاسيان بقوة 1، وإلى 0.943 بوينر بمعامل انتظام 0.003. قد تظهر هالات إذا كان تقدير الغشاوة خاطئًا.</p>
+<footer><span>مقارنة الفلاتر المكانية</span><bdi>dev_summary.csv</bdi></footer>
+</section>
+<section><header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>05 / 09</bdi></header><h1>ما الذي يمر عبر المرشح الترددي؟</h1><p>نحوّل صورة الكاميرا النظيفة إلى مجال التردد باستخدام <bdi>FFT</bdi> وننقل التردد الصفري إلى المركز. يحتفظ المرشح المنخفض بقرص حول المركز، ويحتفظ المرتفع بما يقع خارجه. نعيد التحويل ثم نعرض القيمة المطلقة كما ينفّذها الجزء A.</p><figure><div><img src="../outputs/Part_B_Results/enhancement/low_10.png">منخفض · 10</div><div><img src="../outputs/Part_B_Results/enhancement/low_30.png">منخفض · 30</div><div><img src="../outputs/Part_B_Results/enhancement/low_60.png">منخفض · 60</div></figure><figure><div><img src="../outputs/Part_B_Results/enhancement/high_10.png">مرتفع · 10</div><div><img src="../outputs/Part_B_Results/enhancement/high_30.png">مرتفع · 30</div><div><img src="../outputs/Part_B_Results/enhancement/high_60.png">مرتفع · 60</div></figure>
+<p>توسيع القرص من 10 إلى 60 يبقي تفاصيل أكثر في الصورة المنخفضة. في الصورة المرتفعة يستبعد التوسيع ترددات إضافية فتضعف الخطوط العريضة وتبقى التفاصيل الأدق. قد ينتج القطع الحاد تموّجات قرب حدود الأجسام.</p>
+<h2>التجربة التفاعلية</h2>
+<p>يعرض تبويب التحليل الطيف اللوغاريتمي والمدرج ومدى الشدة والجوار في آن واحد. اختر بكسلًا عند الزاوية لترى جارين مباشرين وثلاثة عند إضافة القطر. هذه جيرة داخل حدود الصورة الفعلية، أما عند الالتفاف فنمدّ الصورة بالانعكاس لحساب قيمة كل طرف.</p>
+<small>يحفظ البرنامج أطياف صور الخرج المعروضة بعد أخذ القيمة المطلقة. قد تعود مركبة ثابتة في طيف الخرج المرتفع نتيجة هذه الخطوة.</small><footer><span>المشروع الفصلي</span><bdi>algorithms/frequency.py</bdi></footer></section><section>
+<header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>06 / 09</bdi></header>
+<h1>التنعيم المكاني والتنعيم في مجال التردد</h1>
+<p>يعرض الصف الأول الصور، والثاني مقدار الطيف اللوغاريتمي بعد نقل التردد الصفري إلى المركز، والثالث نسبة البكسلات عند كل شدة من 0 إلى 255. استُخدم مرشح التمرير المنخفض الموجود في الجزء A.</p>
+<img src="../outputs/Part_B_Results/diagnostics.png">
+<table>
+<tr><th>التجربة</th><th>PSNR</th><th>SSIM</th><th>الزمن بالمللي ثانية</th></tr>
+<tr><td>غاوسي 5 × 5</td><td>28.77</td><td>0.715</td><td>0.13</td></tr>
+<tr><td>نصف قطر 10</td><td>22.66</td><td>0.563</td><td>9.60</td></tr>
+<tr><td>نصف قطر 30</td><td>26.11</td><td>0.639</td><td>8.75</td></tr>
+<tr><td>نصف قطر 60</td><td>27.62</td><td>0.655</td><td>9.37</td></tr>
+</table>
+<p>عند نصف القطر 10 بقيت منطقة صغيرة وسط الطيف. اختفت تفاصيل الكاميرا وظهرت تموجات قرب الحواف بسبب القطع المفاجئ للترددات. عند 60 رجعت تفاصيل أكثر مع بعض الضوضاء. يخفّض الفلتر الغاوسي الترددات العالية تدريجيًا.</p>
+<small>هذه متوسطات صور التطوير مع الضوضاء الغاوسية. قيس زمن الفلتر وحده مرة لكل صورة، دون تحميل أو حفظ أو حساب مقاييس. يتأثر الوقت بالجهاز والتنفيذ. نصف القطر بوحدات شبكة الطيف، لذا يختلف أثره باختلاف أبعاد الصور.</small>
+<footer><span>تأثير تردد القطع</span><bdi>experiments/figures.py</bdi></footer>
+</section>
+
+<section>
+<header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>07 / 09</bdi></header>
+<h1>اختيار ترتيب المعالجة واختباره</h1>
+<p>في التجربة المختلطة خُفّضت الإضاءة تدريجيًا من جهة واحدة، ثم أُضيفت ضوضاء غاوسية بانحراف 12 وملح وفلفل بنسبة 4٪. ثبّتنا غاما عند 0.75 والوسيط عند 3 × 3 والغاوسي عند 3 × 3 بانحراف 0.8.</p>
+<table>
+<tr><th>الترتيب على صور التطوير</th><th>PSNR</th><th>SSIM</th></tr>
+<tr><td>الوسيط ثم الغاوسي ثم غاما</td><td>19.51</td><td>0.7080</td></tr>
+<tr><td>الغاوسي ثم الوسيط ثم غاما</td><td>19.06</td><td>0.5803</td></tr>
+<tr><td><strong>غاما ثم الوسيط ثم الغاوسي</strong></td><td>19.51</td><td>0.7100</td></tr>
+</table>
+<p>اخترنا أعلى متوسط <bdi>SSIM</bdi> وثبّتنا الترتيب قبل الاختبار. الفارق عن الترتيب الأول ضئيل. بدء المعالجة بالغاوسي ينشر أثر النقاط السوداء والبيضاء إلى الجيران، فيصعب على الوسيط التخلص منها.</p>
+<h2>نتائج الصور العشر المحجوزة</h2>
+<table>
+<tr><th>المرحلة</th><th>MSE ↓</th><th>PSNR ↑</th><th>SSIM ↑</th></tr>
+<tr><td>قبل الترميم</td><td>2726.48</td><td>14.01</td><td>0.304</td></tr>
+<tr><td>بعد الترميم</td><td>962.35</td><td>19.23</td><td>0.696</td></tr>
+</table>
+<p>انخفض متوسط مربع الخطأ، وارتفعت نسبة الإشارة إلى الضوضاء والتشابه البنيوي. متوسط زمن المعالجة 1.50 مللي ثانية للصورة. تقتصر هذه الأرقام على التلف المختلط المحدد أعلاه.</p>
+<figure>
+<div><img src="../outputs/Part_B_Results/examples/page/mixed/clean.png">المرجع</div>
+<div><img src="../outputs/Part_B_Results/examples/page/mixed/input.png">قبل</div>
+<div><img src="../outputs/Part_B_Results/examples/page/mixed/gamma-median-gaussian/3_gaussian.png">بعد</div>
+</figure>
+<figure>
+<div><img style="height:130px" src="../outputs/Part_B_Results/examples/hubble_deep_field/mixed/clean.png"></div>
+<div><img style="height:130px" src="../outputs/Part_B_Results/examples/hubble_deep_field/mixed/input.png"></div>
+<div><img style="height:130px" src="../outputs/Part_B_Results/examples/hubble_deep_field/mixed/gamma-median-gaussian/3_gaussian.png"></div>
+</figure>
+<p class="small">في الصفحة تراجعت النقاط المزعجة لكن الحروف الصغيرة فقدت حدّتها. في صورة الفضاء اختفت نجوم صغيرة تشبه نقاط الضوضاء. بلغ التشابه بعد الترميم 0.626 للصفحة و0.569 للفضاء، رغم تحسّن القيمتين عن المدخل.</p>
+<footer><span>اختبار مستقل وتحليل حالات الفشل</span><bdi>test.csv</bdi></footer>
+</section>
+
+<section>
+<header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>08 / 09</bdi></header>
+<h1>كيف نحكم على الصور بلا مرجع؟</h1>
+<p>نفحص الحبوب في المناطق الملساء، واستمرار الحواف، ووضوح التفاصيل في الظلال، وظهور هالات أو مناطق فقدت تفاصيلها. لا نحسب درجات مرجعية لهذه الصور.</p>
+<div class="real" style="text-align:center;color:#117569;font-weight:bold"><span>قبل</span><span>بعد</span><span>الملاحظة البصرية</span></div>
+<div class="real"><img src="../outputs/Part_B_Results/real/noisy/input.png"><img src="../outputs/Part_B_Results/real/noisy/output.png"><div><strong>غاوسي 5 × 5</strong><br>قلت الحبوب في الخلفية وبقي الحدّ المنحني واضحًا، مع تراجع بسيط في حدّته.</div></div>
+<div class="real"><img src="../outputs/Part_B_Results/real/low_light/input.png"><img src="../outputs/Part_B_Results/real/low_light/output.png"><div><strong>وسيط ثم غاما 0.6</strong><br>ظهرت تفاصيل أكثر في الشارع، لكن الظلال أصبحت رمادية وبقي وهج المصباح.</div></div>
+<div class="real"><img src="../outputs/Part_B_Results/real/low_contrast/input.png"><img src="../outputs/Part_B_Results/real/low_contrast/output.png"><div><strong>تمديد التباين من الجزء A</strong><br>برزت الأشجار على خط الأفق، وفُقد بعض التدرج في السماء الساطعة.</div></div>
+<div class="real"><img src="../outputs/Part_B_Results/real/clock_motion/input.png"><img src="../outputs/Part_B_Results/real/clock_motion/output.png"><div><strong>لابلاسيان بقوة 1</strong><br>ازدادت حدة الإطار وبرزت خطوط الحركة، لكن قراءة الساعة بقيت صعبة.</div></div>
+<h2>تجربة قصيرة للمناقشة</h2>
+<p>ارفع صورة جديدة في تبويب <bdi>Part B</bdi> واختر <bdi>Salt and pepper</bdi> ثم <bdi>Median</bdi>. جرّب العرض 3 ثم 7 مع البذرة نفسها. قبل التنفيذ توقّع ما سيحدث للنقاط والحروف. قارن النتيجتين بصريًا وبالمقاييس، ثم افتح ملف النتائج لمراجعة الصور والإعدادات.</p>
+<footer><span>التقييم البصري والمناقشة</span><bdi>Visual assessment</bdi></footer></section><section><header><span>معالجة الصور الرقمية  /  تحسين الصور وترميمها</span><bdi>09 / 09</bdi></header><h1>التطبيق ومساهمات الفريق</h1><p>للمشهد الخافت جرّب غاما مع مراقبة الظلال. للنقاط المتطرفة ابدأ بالوسيط. إذا اجتمعت الإضاءة غير المتساوية مع الضجيج، استخدم المسار المختلط واختبر التفاصيل الصغيرة بمقارنة النسختين.</p>
+<h2>إعادة التجارب</h2>
+<pre>python -m pip install -r requirements-app.txt
+python -m experiments.generate_pairs dev
+python -m experiments.enhancement
+python -m experiments.compare dev
+python -m experiments.generate_pairs test
+python -m experiments.compare test
+python -m experiments.figures
+python -m unittest discover -s tests
+python app.py</pre>
+<p>استخدمنا بايثون 3.12. يحفظ مجلد <code>outputs/Part_B_Results</code> الجداول الفردية والمتوسطات. يحدّد ملف <code>dataset/part_b.csv</code> المصادر والبذور. استخدمنا خمس صور من المستودع الأصلي، و24 من مكتبة معالجة الصور وواحدة من مكتبة الرسم. لا يتضمن المستودع روابط المصدر الأولى للصور الخمس. تتوفر تفاصيل العينات في <code>dataset/part_b_sources.md</code>.</p>
+<h2>توزيع العمل حسب ملفات المشروع</h2>
+<p><strong>الجزء A</strong> يشمل تحويلات الشدة وتسوية المدرج اليدوية والتمرير المنخفض والمرتفع والتعزيز العالي، إضافة إلى واجهة التحسين ودوال القياس الأصلية. يضيف التعزيز العالي الفرق بين الصورة ونسختها المنعّمة بعد ضربه في <bdi>A − 1</bdi>. عند <bdi>A = 1</bdi> نحصل على الأصل.</p>
+<p><strong>الجزء B</strong> يشمل توليد التلف والالتفاف اليدوي والمرشحات المكانية وإزالة الغشاوة وواجهة الترميم. تشمل الأعمال المشتركة توحيد التطبيق وتحليل الصور وتثبيت مجموعة الاختبار وتوثيق النتائج.</p>
+<aside><strong>الإفصاح عن المساعدة</strong><br>استُخدم Codex في كتابة وتنفيذ كود الجزء B والدمج وتجارب المقارنة والاختبارات وإعداد التقرير ومواد العرض. تعتمد معالجة الصور على خوارزميات تقليدية. أسماء الطالبين غير مسجلة في هذا التقرير.</aside><footer><span>المشروع الفصلي</span><bdi>Robust Image Enhancement and Restoration</bdi></footer></section></html>
